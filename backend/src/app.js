@@ -1,13 +1,49 @@
 const express = require('express');
 const cors = require('cors');
+const mongoose = require('mongoose');
+
 const app = express();
 app.use(cors());
 app.use(express.json());
-app.use('/api/v1/arena', require('./routes'));
-app.use((err, req, res, next) => {
-  if (err.name === 'VersionError') return res.status(409).json({ error: 'El combate cambió, reintenta' });
-  const status = err.status || err.statusCode || 500;
-  if (status === 500) console.error(err);
-  res.status(status).json({ error: status === 500 ? 'Error interno' : err.message });
+
+// Para comprobar el despliegue (no son parte de las 10 APIs)
+app.get(['/', '/health'], (req, res) => {
+  const conectada = mongoose.connection.readyState === 1;
+  let codigoEstado;
+  let mensajeEstado;
+
+  if (conectada) {
+    codigoEstado = 200;
+    mensajeEstado = 'ok';
+  } else {
+    codigoEstado = 503;
+    mensajeEstado = 'sin base de datos';
+  }
+
+  res.status(codigoEstado).json({
+    modulo: 'M4 Arena',
+    estado: mensajeEstado,
+  });
 });
+
+app.use('/api/v1/arena', require('./routes'));
+
+app.use((err, req, res, next) => {
+  if (err.name === 'VersionError') {
+    return res.status(409).json({ error: 'El combate cambió, reintenta' });
+  }
+
+  const status = err.status || err.statusCode || 500;
+  let mensajeError;
+
+  if (status === 500) {
+    console.error(err);
+    mensajeError = 'Error interno';
+  } else {
+    mensajeError = err.message;
+  }
+
+  res.status(status).json({ error: mensajeError });
+});
+
 module.exports = app;
