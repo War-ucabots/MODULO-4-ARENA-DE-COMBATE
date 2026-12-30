@@ -47,3 +47,10 @@ app.use((err, req, res, next) => {
 });
 
 module.exports = app;
+
+//documentacion de swagger
+const path = require('path');
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yamljs');
+const swaggerDocument = YAML.load(path.join(__dirname, '../swagger.yaml'));
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
