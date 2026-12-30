@@ -1,0 +1,111 @@
+openapi: 3.0.0
+info:
+  title: WAR-BOTS - Módulo 4 (Arena de Combate 1v1)
+  version: 1.0.0
+  description: Documentación de las APIs de combate, motor estocástico RNG y simulador (Persona 1).
+servers:
+  - url: http://localhost:3004
+    description: Servidor local
+
+paths:
+  /api/v1/arena/combates/crear:
+    post:
+      summary: API 31 - Crear sala de combate 1v1
+      tags: [Combate]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jugador_p1_id, jugador_p2_id, robots_p1, robots_p2]
+              properties:
+                jugador_p1_id:
+                  type: string
+                  example: "jug_001"
+                jugador_p2_id:
+                  type: string
+                  example: "jug_002"
+                robots_p1:
+                  type: array
+                  items: { type: string }
+                  example: ["rob_001"]
+                robots_p2:
+                  type: array
+                  items: { type: string }
+                  example: ["rob_002"]
+      responses:
+        '201':
+          description: Combate creado en estado EN_PROGRESO
+        '400':
+          description: Faltan campos o no hay robots operativos (HP >= 25%)
+
+  /api/v1/arena/combates/ejecutar-asalto:
+    post:
+      summary: API 32 - Ejecutar asalto (motor RNG)
+      tags: [Combate]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [combate_id]
+              properties:
+                combate_id:
+                  type: string
+                  example: "cmb_1735512345"
+                asalto_num:
+                  type: integer
+                  example: 1
+                robot_p1_id:
+                  type: string
+                  description: Opcional (para rotar robot)
+                robot_p2_id:
+                  type: string
+                  description: Opcional (para rotar robot)
+      responses:
+        '200':
+          description: Resultado del intercambio del asalto y log
+
+  /api/v1/arena/combates/{id}/estado:
+    get:
+      summary: API 33 - Consultar estado del combate
+      tags: [Combate]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+          example: "cmb_1735512345"
+      responses:
+        '200':
+          description: Estado actual, marcador Best of 3 y snapshots de robots
+
+  /api/v1/arena/simulacion/rapida:
+    post:
+      summary: API 39 - Simulador sintético ×100
+      tags: [Simulador]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stats_robot_a, stats_robot_b]
+              properties:
+                stats_robot_a:
+                  type: object
+                  properties:
+                    fuerza_total: { type: number, example: 45 }
+                    defensa_total: { type: number, example: 30 }
+                    hp_max: { type: number, example: 100 }
+                stats_robot_b:
+                  type: object
+                  properties:
+                    fuerza_total: { type: number, example: 35 }
+                    defensa_total: { type: number, example: 25 }
+                    hp_max: { type: number, example: 100 }
+      responses:
+        '200':
+          description: winrate_a, winrate_b y promedio_asaltos
